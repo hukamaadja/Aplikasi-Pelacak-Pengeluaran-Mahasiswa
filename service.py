@@ -31,6 +31,19 @@ class ExpenseService:
                 return
         raise ValueError(f"Transaksi dengan id {id_transaksi} tidak ditemukan")
 
+    def edit(self, id_transaksi, tanggal, kategori, deskripsi, jumlah):
+        tanggal, kategori, deskripsi, jumlah = validasi_transaksi(
+            tanggal, kategori, deskripsi, jumlah
+        )
+        for t in self.daftar:
+            if t.id == id_transaksi:
+                t.tanggal = tanggal
+                t.kategori = kategori
+                t.deskripsi = deskripsi
+                t.jumlah = jumlah
+                return t
+        raise ValueError(f"Transaksi dengan id {id_transaksi} tidak ditemukan")
+
     # ---------- SORTING (memakai lambda) ----------
     def urutkan(self, data=None, berdasarkan="tanggal", menurun=False):
         data = self.daftar if data is None else data

@@ -75,6 +75,7 @@ class ExpenseApp:
                         command=self.refresh_tabel).pack(side="left")
 
         ttk.Button(bingkai, text="Hapus Terpilih", command=self.aksi_hapus).pack(side="right")
+        ttk.Button(bingkai, text="Edit Terpilih", command=self.aksi_edit).pack(side="right", padx=(0, 6))
 
     def _buat_tabel(self):
         bingkai = ttk.Frame(self.root)
@@ -152,3 +153,58 @@ class ExpenseApp:
 
     def _simpan(self):
         simpan_transaksi(self.path_csv, self.service.daftar)
+        
+    def aksi_edit(self):
+        terpilih = self.tabel.selection()
+        if not terpilih:
+            messagebox.showwarning("Pilih data", "Klik satu baris di tabel dulu untuk diedit.")
+            return
+
+        id_transaksi = int(self.tabel.item(terpilih[0])["values"][0])
+        target = next((t for t in self.service.daftar if t.id == id_transaksi), None)
+        if target is None:
+            messagebox.showerror("Error", "Data transaksi tidak ditemukan.")
+            return
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title(f"Edit Transaksi #{target.id}")
+        dialog.resizable(False, False)
+        dialog.transient(self.root)
+        dialog.grab_set()
+
+        var_tgl = tk.StringVar(value=target.tanggal)
+        var_kat = tk.StringVar(value=target.kategori)
+        var_desk = tk.StringVar(value=target.deskripsi)
+        var_jml = tk.StringVar(value=str(target.jumlah))
+
+        bingkai = ttk.Frame(dialog, padding=12)
+        bingkai.pack(fill="both", expand=True)
+
+        ttk.Label(bingkai, text="Tanggal (YYYY-MM-DD)").grid(row=0, column=0, sticky="w", pady=(0, 2))
+        ttk.Entry(bingkai, textvariable=var_tgl, width=28).grid(row=1, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+
+        ttk.Label(bingkai, text="Kategori").grid(row=2, column=0, sticky="w", pady=(0, 2))
+        ttk.Combobox(bingkai, textvariable=var_kat, values=KATEGORI_VALID,
+                     state="readonly", width=26).grid(row=3, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+
+        ttk.Label(bingkai, text="Deskripsi").grid(row=4, column=0, sticky="w", pady=(0, 2))
+        ttk.Entry(bingkai, textvariable=var_desk, width=28).grid(row=5, column=0, columnspan=2, sticky="ew", pady=(0, 8))
+
+        ttk.Label(bingkai, text="Jumlah (Rp)").grid(row=6, column=0, sticky="w", pady=(0, 2))
+        ttk.Entry(bingkai, textvariable=var_jml, width=28).grid(row=7, column=0, columnspan=2, sticky="ew", pady=(0, 12))
+        
+        def simpan_perubahan():
+            try:
+                self.service.edit(target.id, var_tgl.get(), var_kat.get(), var_desk.get(), var_jml.get())
+                self._simpan()
+            except ValueError as e:
+                messagebox.showerror("Input tidak valid", str(e), parent=dialog)
+                return
+            except RuntimeError as e:
+                messagebox.showerror("Gagal menyimpan", str(e), parent=dialog)
+                return
+            dialog.destroy()
+            self.refresh_tabel()
+
+        ttk.Button(bingkai, text="Simpan", command=simpan_perubahan).grid(row=8, column=0, sticky="ew", padx=(0, 4))
+        ttk.Button(bingkai, text="Batal", command=dialog.destroy).grid(row=8, column=1, sticky="ew", padx=(4, 0))
