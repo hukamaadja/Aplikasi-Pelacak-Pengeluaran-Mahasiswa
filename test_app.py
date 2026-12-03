@@ -54,6 +54,15 @@ class TestService(unittest.TestCase):
 
     def test_format_rupiah(self):
         self.assertEqual(format_rupiah(1500000), "Rp 1.500.000")
+        
+    def test_edit_transaksi(self):
+        self.s.edit(1, "2026-11-01", "Makan", "Nasi goreng spesial", "20000")
+        self.assertEqual(self.s.daftar[0].deskripsi, "Nasi goreng spesial")
+        self.assertEqual(self.s.daftar[0].jumlah, 20000)
+
+    def test_edit_id_tidak_ada(self):
+        with self.assertRaises(ValueError):
+            self.s.edit(99, "2026-11-01", "Makan", "Test", "10000")
 
 
 class TestStorage(unittest.TestCase):
